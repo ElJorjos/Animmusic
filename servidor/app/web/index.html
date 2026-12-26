@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>animmusic</title>
+<meta name="theme-color" content="#18151d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<script>
+  // Aplica tema y color antes de pintar, para que no parpadee
+  (function () {
+    try {
+      var t = localStorage.getItem('am.tema') || 'sistema';
+      var oscuro = t === 'oscuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
+      var c = localStorage.getItem('am.acento.hex');
+      if (c) document.documentElement.style.setProperty('--acento', c);
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+<div id="app" class="app" hidden>
+  <aside class="lateral" aria-label="Navegación">
+    <a class="marca" href="#/" aria-label="animmusic, inicio">anim<span>music</span></a>
+    <nav class="nav-principal">
+      <a href="#/" data-nav="inicio"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+      <a href="#/buscar" data-nav="buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Buscar</a>
+      <a href="#/biblioteca" data-nav="biblioteca"><svg viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg>Biblioteca</a>
+      <a href="#/ajustes" data-nav="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Ajustes</a>
+    </nav>
+    <div class="lateral-playlists">
+      <h2>Tus playlists</h2>
+      <ul id="lista-playlists"></ul>
+    </div>
+  </aside>
+
+  <main id="vista" class="vista" tabindex="-1"></main>
+
+  <aside id="sonando" class="sonando" aria-label="Sonando ahora"></aside>
+
+  <footer class="reproductor" id="reproductor" hidden>
+    <button class="rep-info" id="rep-info" aria-label="Abrir reproductor">
+      <img id="rep-cover" alt="">
+      <span class="rep-textos"><strong id="rep-titulo"></strong><span id="rep-artista"></span></span>
+    </button>
+    <div class="rep-centro">
+      <div class="rep-botones">
+        <button id="btn-aleatorio" class="ico secundario" aria-label="Aleatorio" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h3.5c3 0 4.5 10 8 10H21M3 17h3.5c1.3 0 2.3-1.8 3.2-4M14.3 11c.9-2.2 1.9-4 3.2-4H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+        <button id="btn-anterior" class="ico" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M19 5 9 12l10 7z" class="relleno"/></svg></button>
+        <button id="btn-play" class="ico play" aria-label="Reproducir"><svg viewBox="0 0 24 24" id="ico-play"><path d="M8 5v14l11-7z" class="relleno"/></svg></button>
+        <button id="btn-siguiente" class="ico" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z" class="relleno"/></svg></button>
+        <button id="btn-repetir" class="ico secundario" aria-label="Repetir" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/></svg></button>
+      </div>
+      <div class="rep-tiempo">
+        <span id="t-actual">0:00</span>
+        <input type="range" id="barra" min="0" max="1000" value="0" aria-label="Posición">
+        <span id="t-total">0:00</span>
+      </div>
+    </div>
+    <div class="rep-derecha">
+      <button id="btn-fav" class="ico secundario" aria-label="Agregar a favoritas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button data-accion="ecualizador" class="ico secundario" aria-label="Ecualizador" title="Ecualizador"><svg viewBox="0 0 24 24"><path d="M6 4v6M6 14v6M12 4v9M12 17v3M18 4v3M18 11v9M4 12h4M10 15h4M16 9h4"/></svg></button>
+      <button id="btn-cola" class="ico secundario" aria-label="Ver cola"><svg viewBox="0 0 24 24"><path d="M4 6h12M4 11h12M4 16h7M17 14v6l4-3z"/></svg></button>
+      <svg viewBox="0 0 24 24" class="ico-vol" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+      <input type="range" id="volumen" min="0" max="100" value="90" aria-label="Volumen">
+    </div>
+  </footer>
+
+  <nav class="tabs-movil" aria-label="Navegación">
+    <a href="#/" data-nav="inicio"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+    <a href="#/buscar" data-nav="buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Buscar</a>
+    <a href="#/biblioteca" data-nav="biblioteca"><svg viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg>Biblioteca</a>
+    <a href="#/ajustes" data-nav="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Ajustes</a>
+  </nav>
+</div>
+
+<section id="entrar" class="entrar" hidden>
+  <form id="form-entrar" class="entrar-caja">
+    <h1 class="marca grande">anim<span>music</span></h1>
+    <p>Entra con tu usuario y contraseña de Navidrome.</p>
+    <label>Usuario<input name="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>Contraseña<input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <p class="error" id="entrar-error" role="alert"></p>
+    <button class="boton primario" type="submit">Entrar</button>
+  </form>
+</section>
+
+<section id="sin-red" class="entrar" hidden><div class="entrar-caja"><h1 class="marca grande">anim<span>music</span></h1><p>No hay conexión con tu servidor. Revisa tu red o tu VPN; sigo intentando.</p></div></section>
+
+<div id="hoja" class="hoja" hidden>
+  <div class="hoja-fondo" data-cerrar></div>
+  <div class="hoja-caja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo">
+    <button class="ico cerrar" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div id="hoja-contenido"></div>
+  </div>
+</div>
+
+<div id="avisos" class="avisos" aria-live="polite"></div>
+<audio id="audio" preload="auto"></audio>
+<canvas id="lienzo" width="24" height="24" hidden></canvas>
+<script src="/motor.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

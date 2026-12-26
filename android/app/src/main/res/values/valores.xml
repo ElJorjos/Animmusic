@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">animmusic</string>
+    <!-- Vacia: la app pregunta la direccion la primera vez que se abre -->
+    <string name="servidor"></string>
+    <color name="fondo">#18151D</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:colorAccent">#B48CFF</item>
+    </style>
+</resources>

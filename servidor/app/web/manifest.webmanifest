@@ -1,0 +1,17 @@
+{
+  "name": "animmusic",
+  "short_name": "animmusic",
+  "description": "Tu música, con sugerencias y YouTube",
+  "lang": "es",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#18151d",
+  "theme_color": "#18151d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

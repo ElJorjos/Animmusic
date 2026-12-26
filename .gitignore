@@ -1,0 +1,17 @@
+# compilación
+.gradle/
+build/
+local.properties
+*.apk
+__pycache__/
+# llaves y datos privados: nunca se suben
+*.jks
+*.keystore
+KEYSTORE_B64.txt
+clave.txt
+*.env
+servidor/datos/
+servidor/musica/
+sesiones.json
+usuarios.json
+cache.json

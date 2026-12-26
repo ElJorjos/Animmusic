@@ -1,0 +1,29 @@
+# Navidrome (la biblioteca) + animmusic (el reproductor)
+services:
+  navidrome:
+    image: deluan/navidrome:0.58.5
+    ports: ["4533:4533"]
+    volumes:
+      - ./datos/navidrome:/data
+      - ${MUSICA:-./musica}:/music:ro
+    user: "1000:1000"
+    restart: unless-stopped
+
+  animmusic:
+    image: python:3.12-alpine
+    working_dir: /app
+    command: ["python", "-u", "server.py"]
+    user: "1000:1000"
+    env_file:
+      - path: animmusic.env
+        required: false
+    environment:
+      NAVIDROME_URL: http://navidrome:4533
+      DATA_DIR: /data
+      PORT: "8090"
+    ports: ["8095:8090"]
+    volumes:
+      - ./app:/app:ro
+      - ./datos/animmusic:/data
+    depends_on: [navidrome]
+    restart: unless-stopped
