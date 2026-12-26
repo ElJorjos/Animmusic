@@ -80,6 +80,7 @@ const dur = () => { const s = E.cola[E.i]; return M.directo && Number.isFinite(a
 function reproducir() { return audio.play().catch(() => {}); }
 
 function ponerFuente(s, { desde = 0, play = true } = {}) {
+  soltarGuardado();
   clearTimeout(M.tReintento); clearTimeout(M.tCorte); clearTimeout(M.tSalto);
   M.buscando = null;
   const vieja = M.urlBlob; M.urlBlob = null;
@@ -139,6 +140,41 @@ function precargar() {
   }).catch(() => { if (M.pre === p) { M.pre = null; M.preEspera = Date.now() + 15000; } });
 }
 
+/* ---------------------------------------------------------------- pausas largas
+   El navegador suelta la conexión y lo descargado al rato de pausar. Se guarda la canción completa en memoria
+   para que al dar play siga al instante, aunque la red esté dormida. */
+function soltarGuardado() { clearTimeout(M.tGuardar); M.guardando?.abort(); M.guardando = null; }
+function guardarEnPausa() {
+  soltarGuardado();
+  M.tGuardar = setTimeout(async () => {
+    const s = E.cola[E.i];
+    if (!s || !audio.paused || M.urlBlob || M.buscando !== null || pos() < 1 || navigator.connection?.saveData) return;
+    const f = fuente(s);
+    if (f.directo && s.size > 60e6) return;
+    const corte = M.guardando = new AbortController();
+    try {
+      const r = await fetch(f.url, { signal: corte.signal });
+      if (!r.ok || !(r.headers.get('Content-Type') || '').startsWith('audio')) return;
+      const datos = await r.blob();
+      if (M.guardando !== corte || !audio.paused || E.cola[E.i] !== s) return;
+      const t = pos();
+      M.urlBlob = URL.createObjectURL(datos);
+      M.nivel = f.nivel; M.directo = true; M.desfase = 0; M.pendiente = t;
+      audio.src = M.urlBlob;
+      mostrarCalidad();
+    } catch { /* sin red: al dar play se pide de nuevo */ } finally { if (M.guardando === corte) M.guardando = null; }
+  }, 5000);
+}
+/** Al retomar tras una pausa, si en unos segundos no avanza, pide la canción otra vez donde iba. */
+function vigilarArranque() {
+  clearTimeout(M.tVigia);
+  const s = E.cola[E.i], t = pos();
+  if (t < 1) return;
+  M.tVigia = setTimeout(() => {
+    if (!audio.paused && E.cola[E.i] === s && M.buscando === null && Math.abs(pos() - t) < 0.3) ponerFuente(s, { desde: t });
+  }, 5000);
+}
+
 /* ---------------------------------------------------------------- cortes y errores */
 function bajarNivel() {
   const i = NIVELES.indexOf(M.nivel);
@@ -179,7 +215,10 @@ function iniciarMotor() {
     if (!audio.paused && M.reintentos && Date.now() - M.sanoDesde > 15000) M.reintentos = 0;
     precargar();
   });
-  audio.addEventListener('play', () => { if (EQ.on) activarEq(); });
+  audio.addEventListener('pause', guardarEnPausa);
+  audio.addEventListener('play', () => { soltarGuardado(); vigilarArranque(); clearTimeout(M.tEq); if (EQ.on) activarEq(); else M.ctx?.resume(); });
+  // en pausa, el ecualizador encendido seguiría gastando batería
+  audio.addEventListener('pause', () => { clearTimeout(M.tEq); M.tEq = setTimeout(() => { if (audio.paused) M.ctx?.suspend(); }, 60000); });
   audio.addEventListener('ended', () => {
     const d = dur(), p = pos();
     if (d && p < d - 6 && recuperar(true)) return;       // se cortó antes de tiempo
@@ -261,7 +300,7 @@ function activarEq() {
     const cadena = [M.ctx.createMediaElementSource(audio), M.pre_amp, ...M.filtros, M.ctx.destination];
     cadena.reduce((a, b) => { a.connect(b); return b; });
   }
-  M.ctx.resume();
+  if (!audio.paused) M.ctx.resume();
   aplicarEq();
 }
 function aplicarEq() {

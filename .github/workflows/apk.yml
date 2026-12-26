@@ -11,10 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: android } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: '8.9' }
       - name: Compilar
         env:
@@ -29,7 +29,7 @@ jobs:
             echo "::warning::Sin KEYSTORE_B64: APK de prueba, no sirve para actualizar una instalada"
             gradle --no-daemon assembleDebug
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: animmusic-apk
           path: android/app/build/outputs/apk/*/*.apk

@@ -1,5 +1,5 @@
 /* animmusic: guarda la interfaz para que abra rapido. La musica y los datos siempre van a la red. */
-const VERSION = 'animmusic-12';
+const VERSION = 'animmusic-14';
 const BASE = ['/', '/app.css', '/motor.js', '/app.js', '/icon.svg', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(BASE))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k))))); self.clients.claim(); });

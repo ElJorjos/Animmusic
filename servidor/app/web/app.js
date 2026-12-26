@@ -610,20 +610,22 @@ function actualizarBotonPlay() {
 
 function actualizarProgreso() {
   const d = dur(), t = pos();
+  if (!E.registrado && d && (t > d / 2 || t > 240)) {
+    E.registrado = true;
+    sub('scrobble', { id: E.cola[E.i].id, submission: true }).catch(() => {});
+  }
+  if (document.hidden) return;   // con la pantalla apagada no hay nada que dibujar
   const p = d ? (t / d) * 100 : 0;
   $$('.js-barra, #barra').forEach((b) => { if (!b.matches(':active')) b.value = Math.round(p * 10); b.style.setProperty('--p', p + '%'); });
   $$('.js-t-actual, #t-actual').forEach((x) => (x.textContent = tiempo(t)));
   $$('.js-t-total, #t-total').forEach((x) => (x.textContent = tiempo(d)));
   $('#reproductor').style.setProperty('--progreso', p + '%');
-  if (!E.registrado && d && (t > d / 2 || t > 240)) {
-    E.registrado = true;
-    sub('scrobble', { id: E.cola[E.i].id, submission: true }).catch(() => {});
-  }
 }
 
 audio.addEventListener('play', actualizarBotonPlay);
 audio.addEventListener('pause', () => { actualizarBotonPlay(); guardarSesionReproduccion(); });
 audio.addEventListener('timeupdate', actualizarProgreso);
+document.addEventListener('visibilitychange', actualizarProgreso);
 iniciarMotor();
 setInterval(() => { if (!audio.paused) guardarSesionReproduccion(); }, 15000);
 
